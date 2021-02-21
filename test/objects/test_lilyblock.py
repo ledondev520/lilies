@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-from __future__ import print_function
 import unittest
 import os
 from lilies import grow, wilt
@@ -60,6 +59,11 @@ class TestLilyBlock(unittest.TestCase):
         )
         self.assertEqual(control, wilt(self.padded_block))
 
+    def test_lilyblock_creation_from_number(self):
+        expected = "123"
+        block = LilyBlock(123)
+        self.assertEqual(expected, wilt(block))
+
     def test_indexing(self):
         control1 = "hello"
         control2 = "comma,separated,values"
@@ -68,6 +72,11 @@ class TestLilyBlock(unittest.TestCase):
         test2 = wilt(block[-3])
         self.assertEqual(control1, test1)
         self.assertEqual(control2, test2)
+
+    def test_cannot_index_strings(self):
+        block = LilyBlock(self.single_str)
+        with self.assertRaises(TypeError):
+            block["a string"]
 
     def test_slicing_subset1(self):
         control_group = ["hello", "dfDfEEFdfaC", "Mister John", "mr. jOhn"]
@@ -222,6 +231,24 @@ class TestLilyBlock(unittest.TestCase):
         test = wilt(block.append(new_row, align="right"))
         self.assertEqual(control, test)
 
+    def test_append_long_string_align_right(self):
+        new_row = "this is a really, really, really long new row!!!"
+        control_group = [
+            "                                           hello",
+            "                                     dfDfEEFdfaC",
+            "                                     Mister John",
+            "                                        mr. jOhn",
+            "                                        iSn't it",
+            "                          comma,separated,values",
+            "                                 trailing,comma,",
+            "                                               ,",
+            new_row,
+        ]
+        control = os.linesep.join(control_group)
+        block = LilyBlock(self.single_str)
+        test = wilt(block.append(new_row, align="right"))
+        self.assertEqual(control, test)
+
     def test_append_block_align_center(self):
         control_group = [
             "          a           ",
@@ -239,6 +266,25 @@ class TestLilyBlock(unittest.TestCase):
         control = os.linesep.join(control_group)
         block = LilyBlock(self.single_str)
         test = wilt(self.small_block.append(block, align="center"))
+        self.assertEqual(control, test)
+
+    def test_append_small_block_align_center(self):
+        control_group = [
+            "hello",
+            "dfDfEEFdfaC",
+            "Mister John",
+            "mr. jOhn",
+            "iSn't it",
+            "comma,separated,values",
+            "trailing,comma,",
+            ",",
+            "          a           ",
+            "          b           ",
+            "          c           ",
+        ]
+        control = os.linesep.join(control_group)
+        block = LilyBlock(self.single_str)
+        test = wilt(block.append(self.small_block, align="center"))
         self.assertEqual(control, test)
 
     def test_append_lilystring_align_right(self):
@@ -276,6 +322,14 @@ class TestLilyBlock(unittest.TestCase):
         test = wilt(block + block)
         self.assertEqual(control, test)
 
+    def test_reverse_addition(self):
+        append_front = "oh "
+        block = LilyBlock(self.single_str)
+        expected_group = ["oh hello"] + self.strings[1:]
+        expected = os.linesep.join(expected_group)
+        actual = wilt(append_front + block)
+        self.assertEqual(expected, actual)
+
     def test_multiplication(self):
         control_group = [
             "hello                 hello                 hello",
@@ -292,6 +346,26 @@ class TestLilyBlock(unittest.TestCase):
         block = LilyBlock(self.single_str)
         test = wilt(block * 3)
         self.assertEqual(control, test)
+
+    def test_multiplication_negative_number(self):
+        block = LilyBlock(self.single_str)
+        test = wilt(block * -1)
+        self.assertEqual("", test)
+
+    def test_multiplication_bad_input(self):
+        block = LilyBlock(self.single_str)
+        with self.assertRaises(TypeError):
+            wilt(block * "hi")
+
+    def test_equality(self):
+        block1 = LilyBlock(self.single_str)
+        block2 = LilyBlock(self.single_str)
+        self.assertTrue(block1 == block2)
+
+    def test_inequality(self):
+        block1 = LilyBlock(self.single_str)
+        block2 = LilyBlock("hello")
+        self.assertTrue(block1 != block2)
 
     def test_wilt(self):
         control_group = [
