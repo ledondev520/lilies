@@ -7,7 +7,7 @@ Lilies is currently in alpha. Parts of the API are highly subject to change. A f
 
 Lilies is a cross-platform, colored CLI text-formatting tool for python. It provides lots of text coloring and formatting tools, bridged across almost any console. This includes older Windows support powered by popular coloring library [colorama](https://pypi.org/project/colorama/). Lilies will attempt to reproduce the original colors as close as possible, regardless of the current terminal's capabilities.
 
-Lilies is supported on python 2.7, 3.4, 3.5, 3.6, and 3.7. It probably works in some other releases, too. No promises.
+Lilies is supported on python 3.5, 3.6, 3.7, and 3.8.
 
 ![Sup, world?](https://raw.githubusercontent.com/mrz1988/lilies/master/screenshots/screenshot01.png)
 
