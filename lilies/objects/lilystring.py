@@ -10,7 +10,7 @@ import re
 
 from ..base_utils import isstringish, wilt
 from ..compiler import get_compiler, compile_all
-from ..style import Style, MATCH, parse_style
+from ..style import Style, parse_style
 from .base import LilyBase
 
 
@@ -176,111 +176,61 @@ class LilyString(LilyBase):
     def isnt_text(self, text):
         return self.wilt() != wilt(text)
 
-    def resize(
-        self,
-        size,
-        justify="left",
-        fillchar=" ",
-        l_fill_styl=MATCH,
-        r_fill_styl=MATCH,
-        add_elipsis=False,
-        elipsis="..",
-        elipsis_styl=None,
-    ):
-        if self.__len__() <= size:
-            return self._expand(
-                size, justify, fillchar, l_fill_styl, r_fill_styl
+    def ljust(self, length, character=None):
+        if character is None:
+            character = LilyString(" ", self.style_at(-1))
+        if len(character) != 1:
+            raise TypeError(
+                "The fill character must be exactly one character long"
             )
-        else:
-            return self._truncate(size, add_elipsis, elipsis, elipsis_styl)
-
-    def _expand(
-        self, width, justify, fillchar, l_fill_styl=MATCH, r_fill_styl=MATCH
-    ):
-        fillchar = self._check_fillchar(fillchar)
-        left_style = self._infer_style_at(0, l_fill_styl)
-        right_style = self._infer_style_at(-1, r_fill_styl)
-        cur_len = self.__len__()
-        if cur_len == width:
-            return deepcopy(self)
-
-        padding = width - cur_len
-        if justify == "left":
-            return self._justify_left(padding, fillchar, right_style)
-        elif justify == "right":
-            return self._justify_right(padding, fillchar, left_style)
-        elif justify == "center":
-            return self._justify_center(
-                padding, fillchar, left_style, right_style
-            )
-        else:
-            raise InvalidInputError("unexpected value for justify")
-
-    def _justify_left(self, width, fillchar, style):
-        padding = LilyString(fillchar * width, style)
+        padding_width = length - self.width
+        try:
+            style = character.style_at(0)
+        except AttributeError:
+            style = Style()
+        padding = LilyString(wilt(character * padding_width), style)
         return deepcopy(self) + padding
 
-    def _justify_right(self, width, fillchar, style):
-        padding = LilyString(fillchar * width, style)
+    def rjust(self, length, character=None):
+        if character is None:
+            character = LilyString(" ", self.style_at(0))
+        if len(character) != 1:
+            raise TypeError(
+                "The fill character must be exactly one character long"
+            )
+        padding_width = length - self.width
+        try:
+            style = character.style_at(0)
+        except AttributeError:
+            style = Style()
+        padding = LilyString(wilt(character * padding_width), style)
         return padding + deepcopy(self)
 
-    def _justify_center(self, width, fillchar, left_style, right_style):
-        left_spaces = width // 2
-        right_spaces = left_spaces + (width % 2)
-        left = LilyString(fillchar * left_spaces, left_style)
-        right = LilyString(fillchar * right_spaces, right_style)
-        return left + deepcopy(self) + right
-
-    @staticmethod
-    def _check_fillchar(fillchar):
-        if len(fillchar) > 1:
-            raise TypeError("fillchar must be char, not str")
-        if isinstance(fillchar, LilyString):
-            return fillchar.wilt()
-        return fillchar
-
-    def _infer_style_at(self, index, default_str):
-        if default_str == MATCH:
-            return self.style_at(index)
-        return parse_style(default_str)
-
-    def ljust(self, width, fillchar=" ", fill_styl=MATCH):
-        return self._expand(width, "left", fillchar, r_fill_styl=fill_styl)
-
-    def rjust(self, width, fillchar=" ", fill_styl=MATCH):
-        return self._expand(width, "right", fillchar, l_fill_styl=fill_styl)
-
-    def center(
-        self, width, fillchar=" ", l_fill_styl=MATCH, r_fill_styl=MATCH
-    ):
-        return self._expand(
-            width, "center", fillchar, l_fill_styl, r_fill_styl
-        )
-
-    def _truncate(self, length, add_elipsis, elipsis, elipsis_styl):
-        new = deepcopy(self)
-        trim_to_length = length - len(elipsis) if add_elipsis else length
-        if trim_to_length < 1:
-            raise LilyStringError(
-                "Truncating string would " + "make it too short"
+    def center(self, length, character=None):
+        if character is None:
+            character = " "
+            left_style = self.style_at(0)
+            right_style = self.style_at(-1)
+        else:
+            try:
+                left_style = character.style_at(0)
+                right_style = character.style_at(0)
+            except AttributeError:
+                left_style = Style()
+                right_style = Style()
+        if len(character) != 1:
+            raise TypeError(
+                "The fill character must be exactly one character long"
             )
 
-        total = 0
-        for i in range(len(new._pieces)):
-            total += len(new._pieces[i].text)
-            if total >= trim_to_length:
-                new._pieces = new._pieces[: i + 1]
-                break
+        padding_width = length - self.width
+        left_spaces = padding_width // 2
+        left = LilyString(wilt(character * left_spaces), left_style)
 
-        if total > trim_to_length:
-            chars_to_cut = total - trim_to_length
-            new._pieces[-1].text = new._pieces[-1].text[:-chars_to_cut]
-        if not add_elipsis:
-            return new
+        right_spaces = left_spaces + (padding_width % 2)
+        right = LilyString(wilt(character * right_spaces), right_style)
 
-        # add elipsis, same style as last char
-        style = self._infer_style_at(-1, elipsis_styl)
-        return new + LilyString(elipsis, style)
+        return left + deepcopy(self) + right
 
     def _flatten(self):
         piece_length = len(self._pieces)
